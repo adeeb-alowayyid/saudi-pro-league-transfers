@@ -4,9 +4,6 @@ An interactive Power BI dashboard analyzing 24 seasons of player transfers in th
 
 ![Dashboard preview](images/dashboard.png)
 
-**[▶ View the interactive report](LINK-HERE)**
-<!-- TODO: paste your Publish-to-web / NovyPro link, or a link to a short screen recording -->
-
 ---
 
 ## Business Questions
@@ -21,7 +18,7 @@ An interactive Power BI dashboard analyzing 24 seasons of player transfers in th
 
 | Item | Details |
 |---|---|
-| Source | <!-- TODO: where you downloaded the data (site + link) --> |
+| Source | [Saudi Pro League Transfers](https://www.kaggle.com/code/imtkaggleteam/saudi-pro-league-transfer-analysis/input) (Kaggle) |
 | Raw rows | 7,858 |
 | After cleaning | 5,640 transfers · 2,442 players · 31 clubs · 17 positions |
 | Seasons | 2000/01 – 2023/24 |
@@ -100,4 +97,4 @@ Players = DISTINCTCOUNT ( Sheet1[player_name] )
 ---
 
 **Adeeb Alowayyid**, Data Analyst · PL-300 · CDMP · ECBA
-📧 Adeeb.Alowayyid@gmail.com · [LinkedIn](LINKEDIN-URL)
+📧 Adeeb.Alowayyid@gmail.com · [LinkedIn](https://www.linkedin.com/in/adeeeb/)

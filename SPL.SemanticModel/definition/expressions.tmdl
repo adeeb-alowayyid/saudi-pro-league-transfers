@@ -1,0 +1,5 @@
+expression DataFilePath = "C:\Users\adeeb\Dropbox\Projects - Power Bi\SPL\SPL.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 1dd6c746-f1f3-442a-a669-5d01b4a64404
+
+	annotation PBI_ResultType = Text
+

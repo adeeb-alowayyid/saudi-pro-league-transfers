@@ -1,0 +1,144 @@
+table Sheet1
+	lineageTag: 1d959eb3-8756-402a-b1fc-0ef783240a2b
+
+	measure 'Total Transfers' = CALCULATE ( DISTINCTCOUNT ( Sheet1[Transfer Key] ), Sheet1[Is Transfer] = TRUE () )
+		formatString: #,0
+		lineageTag: 182ece71-cabb-4e29-8da9-453ae0e33462
+
+	measure 'Total Fees (EUR)' = SUMX ( VALUES ( Sheet1[Transfer Key] ), CALCULATE ( MAX ( Sheet1[fee_cleaned] ) ) )
+		formatString: #,0
+		lineageTag: 17577493-c4d5-4132-85c8-39d621ba9ab7
+
+	measure Players = DISTINCTCOUNT ( Sheet1[player_name] )
+		formatString: #,0
+		lineageTag: 23790dbc-2532-43be-acd0-bcf2c972af54
+
+	column Column1
+		dataType: int64
+		formatString: 0
+		lineageTag: 233bde22-1ef5-4440-9d5c-91abcc7a9a0e
+		summarizeBy: sum
+		sourceColumn: Column1
+
+		annotation SummarizationSetBy = Automatic
+
+	column club_name
+		dataType: string
+		lineageTag: dfb0d21b-ac29-46fa-a10e-54591dac9506
+		summarizeBy: none
+		sourceColumn: club_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column player_name
+		dataType: string
+		lineageTag: 7951c924-8a3e-4e0b-8468-ebfe5ae88547
+		summarizeBy: none
+		sourceColumn: player_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column age
+		dataType: int64
+		formatString: 0
+		lineageTag: adff5ca6-a34e-4438-984c-acab846a96f4
+		summarizeBy: sum
+		sourceColumn: age
+
+		annotation SummarizationSetBy = Automatic
+
+	column position
+		dataType: string
+		lineageTag: 21c4edc2-de8a-4174-b697-f6a4e17608d9
+		summarizeBy: none
+		sourceColumn: position
+
+		annotation SummarizationSetBy = Automatic
+
+	column club_involved_name
+		dataType: string
+		lineageTag: 2c1f06db-097c-4e30-9430-38faac24e007
+		summarizeBy: none
+		sourceColumn: club_involved_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column fee_cleaned
+		dataType: int64
+		formatString: #,0
+		lineageTag: e8258d2f-078b-4854-b1cf-8ceb7ee646e6
+		summarizeBy: sum
+		sourceColumn: fee_cleaned
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column transfer_period
+		dataType: string
+		lineageTag: 1ea0ff03-50b5-4bac-b94a-fe47ee4388b1
+		summarizeBy: none
+		sourceColumn: transfer_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column season
+		dataType: string
+		lineageTag: 69e28cc7-5031-4f8e-984f-6fc029ed8795
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Transfer Key'
+		dataType: string
+		isHidden
+		lineageTag: 92d4026d-c3dc-4c3b-9846-e75759f06c94
+		summarizeBy: none
+		sourceColumn: Transfer Key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Transfer'
+		dataType: boolean
+		lineageTag: 94fe793d-2fd6-475c-af9c-2adcaab50b86
+		summarizeBy: none
+		sourceColumn: Is Transfer
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Sheet1 = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFilePath), null, true),
+				    Sheet1_Sheet = Source{[Item="Sheet1",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet1_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Column1", Int64.Type}, {"club_name", type text}, {"player_name", type text}, {"age", Int64.Type}, {"position", type text}, {"club_involved_name", type text}, {"fee_cleaned", Int64.Type}, {"transfer_period", type text}, {"season", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"fee"}, MissingField.Ignore),
+				    #"Excluded Partial Season" = Table.SelectRows(#"Removed Columns", each [season] <> "2024/2025"),
+				    NormalizeClub = (name as nullable text) as text =>
+				        let
+				            padded = " " & Text.Lower(Text.Trim(if name = null then "" else name)) & " ",
+				            noPrefix = Text.Replace(padded, " al-", " "),
+				            noSuffix = List.Accumulate({" sfc ", " fc ", " sc ", " club "}, noPrefix, (state, word) => Text.Replace(state, word, " "))
+				        in
+				            Text.Trim(noSuffix),
+				    #"Added Transfer Key" = Table.AddColumn(#"Excluded Partial Season", "Transfer Key", each
+				        let
+				            a = NormalizeClub([club_name]),
+				            b = NormalizeClub([club_involved_name])
+				        in
+				            Text.Combine({[player_name], [season], [transfer_period], List.Min({a, b}), List.Max({a, b})}, "|"), type text),
+				    #"Added Is Transfer" = Table.AddColumn(#"Added Transfer Key", "Is Transfer", each
+				        let
+				            other = if [club_involved_name] = null then "" else [club_involved_name]
+				        in
+				            not (List.Contains({"Retired", "Career break", "Ban"}, other) or Text.Contains(other, " U1") or Text.Contains(other, " U2")), type logical)
+				in
+				    #"Added Is Transfer"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+
